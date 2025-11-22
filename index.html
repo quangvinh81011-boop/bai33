@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Thương Mại Điện Tử</title>
+    <!-- Tải Bootstrap 5 CSS CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" xintegrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <!-- Tải Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <style>
+        /* CSS tùy chỉnh */
+        body {
+            background-color: #f8f9fa; /* Nền xám nhạt */
+        }
+        .product-card {
+            transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        }
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+        .product-img {
+            height: 200px;
+            object-fit: cover;
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        .cart-count-badge {
+            font-size: 0.7em;
+            transform: translate(50%, -50%);
+        }
+        .navbar-brand, .nav-link {
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+        }
+        .product-title {
+            font-weight: 700;
+            color: #343a40;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Thanh Điều Hướng (Navbar) - Giỏ Hàng -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container-fluid container-lg">
+            <a class="navbar-brand text-warning" href="#">
+                <i class="bi bi-shop me-2"></i>E-Commerce Demo
+            </a>
+            <button class="btn btn-outline-light position-relative" type="button">
+                <i class="bi bi-cart3 me-2"></i>
+                Giỏ hàng
+                <!-- Vị trí hiển thị số lượng sản phẩm -->
+                <span id="cart-count" class="badge bg-danger rounded-pill position-absolute top-0 start-100 cart-count-badge">
+                    0
+                </span>
+            </button>
+            <div class="ms-3 text-white">
+                Tổng cộng: <span id="cart-total" class="fw-bold text-success">0 đ</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Nội dung chính - Danh sách sản phẩm -->
+    <main class="container-lg my-5">
+        <h1 class="text-center mb-4 text-dark fw-bold">Sản Phẩm Mới Nhất</h1>
+        <p class="text-center text-secondary mb-5">Click "Thêm vào giỏ" để bắt đầu mua sắm.</p>
+
+        <!-- Product Grid -->
+        <section id="product-list" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+            <!-- Thẻ sản phẩm sẽ được chèn vào đây bởi JavaScript -->
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-white-50 text-center py-3 mt-5">
+        &copy; 2025 E-Commerce Demo. Thiết kế với Bootstrap & JavaScript.
+    </footer>
+
+    <!-- Tải Bootstrap 5 JS CDN (required for some Bootstrap features, although not strictly needed for this simple cart logic) -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" xintegrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // 1. Dữ liệu giả (Mock Product Data)
+        const products = [
+            { id: 1, name: "Tai nghe Bluetooth Hi-Fi", price: 1250000, image: "https://placehold.co/400x200/4CAF50/ffffff?text=Tai+Nghe+Hi-Fi" },
+            { id: 2, name: "Bàn phím cơ RGB", price: 980000, image: "https://placehold.co/400x200/FF5722/ffffff?text=Bàn+Phím+Cơ" },
+            { id: 3, name: "Chuột Gaming không dây", price: 450000, image: "https://placehold.co/400x200/2196F3/ffffff?text=Chuột+Gaming" },
+            { id: 4, name: "Webcam Full HD 1080p", price: 650000, image: "https://placehold.co/400x200/9C27B0/ffffff?text=Webcam+HD" },
+            { id: 5, name: "Ổ cứng SSD 512GB", price: 1500000, image: "https://placehold.co/400x200/FFC107/333333?text=SSD+512GB" },
+            { id: 6, name: "Hub USB-C đa năng", price: 320000, image: "https://placehold.co/400x200/00BCD4/ffffff?text=Hub+USB-C" }
+        ];
+
+        // 2. Khởi tạo trạng thái giỏ hàng (Cart State)
+        let cartItems = [];
+        let cartTotal = 0;
+        let cartCount = 0;
+
+        // 3. Các phần tử UI cần cập nhật
+        const cartCountEl = document.getElementById('cart-count');
+        const cartTotalEl = document.getElementById('cart-total');
+        const productListEl = document.getElementById('product-list');
+
+        // Hàm định dạng tiền tệ Việt Nam (VND)
+        const formatVND = (amount) => {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount);
+        };
+
+        // 4. Hàm cập nhật giao diện giỏ hàng
+        const updateCartUI = () => {
+            // Cập nhật số lượng sản phẩm (Item Count)
+            cartCountEl.textContent = cartCount;
+            // Cập nhật tổng giá (Total Price)
+            cartTotalEl.textContent = formatVND(cartTotal);
+        };
+
+        // 5. Hàm xử lý khi nhấn nút "Thêm vào giỏ"
+        const handleAddToCart = (productId) => {
+            // Tìm sản phẩm theo ID
+            const product = products.find(p => p.id === productId);
+
+            if (product) {
+                // Cập nhật trạng thái giỏ hàng
+                cartCount++;
+                cartTotal += product.price;
+                cartItems.push(product); // Có thể thêm logic phức tạp hơn cho giỏ hàng thực tế
+
+                // Cập nhật giao diện
+                updateCartUI();
+
+                // (Tùy chọn) Hiển thị thông báo thêm thành công
+                // Thay vì alert(), sử dụng giao diện Modal/Toast của Bootstrap
+                console.log(`Đã thêm ${product.name} vào giỏ hàng!`);
+            }
+        };
+
+        // 6. Hàm render danh sách sản phẩm
+        const renderProducts = () => {
+            products.forEach(product => {
+                // Tạo một cột Bootstrap
+                const col = document.createElement('div');
+                col.className = 'col';
+                
+                // Tạo nội dung thẻ sản phẩm (Card)
+                col.innerHTML = `
+                    <div class="card h-100 product-card">
+                        <img src="${product.image}" class="card-img-top product-img" alt="${product.name}" onerror="this.onerror=null; this.src='https://placehold.co/400x200/cccccc/333333?text=Không+tìm+thấy+ảnh';" />
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title product-title">${product.name}</h5>
+                            <p class="card-text text-danger fs-5 fw-bold mt-auto">${formatVND(product.price)}</p>
+                            <!-- Nút Thêm vào giỏ -->
+                            <button 
+                                class="btn btn-primary mt-2 add-to-cart-btn" 
+                                data-product-id="${product.id}">
+                                <i class="bi bi-cart-plus me-2"></i>Thêm vào giỏ
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                // Thêm cột vào danh sách sản phẩm
+                productListEl.appendChild(col);
+            });
+
+            // Sau khi render xong, gán sự kiện cho tất cả các nút "Thêm vào giỏ"
+            document.querySelectorAll('.add-to-cart-btn').forEach(button => {
+                button.addEventListener('click', (event) => {
+                    // Lấy ID sản phẩm từ thuộc tính data
+                    const productId = parseInt(event.currentTarget.getAttribute('data-product-id'));
+                    handleAddToCart(productId);
+                });
+            });
+        };
+
+        // 7. Khởi động ứng dụng
+        document.addEventListener('DOMContentLoaded', () => {
+            // Hiển thị danh sách sản phẩm
+            renderProducts();
+            // Cập nhật UI giỏ hàng lần đầu (sẽ hiển thị 0)
+            updateCartUI();
+        });
+    </script>
+
+</body>
+</html>
